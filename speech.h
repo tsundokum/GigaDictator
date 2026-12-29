@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 struct speech;
+// A NULL path selects the linked decoder's default model under XDG_DATA_HOME.
 struct speech *speech_open(const char *path, int threads);
 void speech_reset(struct speech *s);
 bool speech_feed(struct speech *s, const int16_t *pcm, size_t count);

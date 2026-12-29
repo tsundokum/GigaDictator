@@ -52,5 +52,21 @@ int main(int argc, char **argv) {
         g_assert_true(speech_feed(s,(int16_t *)ru,size/2));
         g_assert_cmpstr(speech_finish(s), ==, "Сегодня хорошая погода. Сегодня хорошая погода.");
     }
+    // S23. The same six seconds used in the paced X11 benchmark.
+    int16_t phrase[2*16000] = {0};
+    g_assert_cmpuint(size, <=, sizeof phrase);
+    memcpy(phrase,ru,size);
+    speech_reset(s);
+    for (int i=0; i<3; ++i)
+        g_assert_true(speech_feed(s,phrase,G_N_ELEMENTS(phrase)));
+    g_assert_cmpstr(speech_finish(s), ==, "Сегодня хорошая погода. Сегодня хорошая погода. Сегодня хорошая погода.");
+    // S24. Extend the silence between the second and third words at 1 s.
+    g_assert_cmpuint(size, >, 32000);
+    speech_reset(s);
+    g_assert_true(speech_feed(s,(int16_t *)ru,16000));
+    g_assert_true(speech_feed(s,silence,3840));
+    g_assert_true(speech_feed(s,(int16_t *)ru+16000,size/2-16000));
+    const char *resumed = speech_finish(s);
+    g_assert_cmpstr(resumed, ==, "Сегодня хорошая погода.");
     speech_close(s);
 }
