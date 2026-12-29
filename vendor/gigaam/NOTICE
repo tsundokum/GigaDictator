@@ -1,0 +1,30 @@
+GigaAM-v4-c by eschmidbauer
+https://huggingface.co/eschmidbauer/GigaAM-v4-c/tree/059e50d16c301048fc3a113d530942824a12c170
+MIT, as declared in the upstream README.
+Unmodified src/ library files at that revision, excluding standalone tools and WAV I/O.
+
+GigaAM-v4 by Giga
+https://huggingface.co/ai-sage/GigaAM-v4
+The separately downloaded .gigaam files are streaming conversions of the
+RNN-T checkpoint (upstream revision 180301a192bb45bc2b2ca122e0d4aab24ffe7a96).
+The model's original license is reproduced in LICENSE.model.
+
+GigaAM-v4-c runtime license terms (MIT)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

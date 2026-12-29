@@ -1,0 +1,9 @@
+# Copy to ~/.config/gigadictator/config to override defaults.
+speech2text_key = F1
+speech2text_paste_key = shift+F1
+notify = true
+max_duration = 300
+threads = 6
+# auto handles GTK entries and GNOME Terminal. Use both for other PRIMARY terminals.
+paste_selection = auto
+# model_path = /absolute/path/to/gigaam-v4-rnnt-int8.gigaam

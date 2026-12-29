@@ -1,0 +1,8 @@
+/temp/
+/.build/
+/.deps/
+/gigadictator
+*.gigaam
+.env
+/local.mk
+/REVIEW.md

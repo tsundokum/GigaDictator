@@ -1,0 +1,16 @@
+[Unit]
+Description=GigaDictator offline speech recognition for X11
+After=graphical-session-pre.target
+PartOf=graphical-session.target
+
+[Service]
+Environment=GIGADICTATOR_SERVICE=1
+ExecStart=%h/.local/bin/gigadictator
+Restart=on-abnormal
+RestartSec=3
+LimitCORE=0
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+NoNewPrivileges=true
+
+[Install]
+WantedBy=graphical-session.target
