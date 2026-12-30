@@ -2,6 +2,8 @@
 /.build/
 /.deps/
 /gigadictator
+/gigadictator-parakeet
+*.tstt
 *.gigaam
 .env
 /local.mk

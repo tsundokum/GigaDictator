@@ -52,5 +52,15 @@ int main(int argc, char **argv) {
         g_assert_true(speech_feed(s,(int16_t *)ru,size/2));
         g_assert_cmpstr(speech_finish(s), ==, "Сегодня хорошая погода. Сегодня хорошая погода.");
     }
+    if (!g_strcmp0(g_getenv("MODEL"), "parakeet")) {
+        // S28. Match the padded six-second input from tests/pace.c.
+        int16_t phrase[32000] = {0};
+        g_assert_cmpuint(size, <=, sizeof phrase);
+        memcpy(phrase, ru, size);
+        speech_reset(s);
+        for (int i=0; i<3; ++i)
+            g_assert_true(speech_feed(s,phrase,G_N_ELEMENTS(phrase)));
+        g_assert_cmpstr(speech_finish(s), ==, "Сегодня хорошая погода. Сегодня хорошая погода. Сегодня хорошая погода.");
+    }
     speech_close(s);
 }

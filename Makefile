@@ -12,24 +12,43 @@ CONFIG = $(or $(XDG_CONFIG_HOME),$(HOME)/.config)
 LIB = $(patsubst %.c,.build/%.o,$(wildcard vendor/gigaam/*.c))
 CLIP = .build/clipboard/clipboard.o .build/clipboard/x11.o
 CORE = .build/main.o .build/audio.o $(CLIP)
-ASR = .build/speech.o $(LIB)
-all: gigadictator
-gigadictator: $(CORE) $(ASR)
+DAEMON = gigadictator
+CHECK = .build/recognition
+TSTT = .deps/tstt-25a4f6602c93e3d04a7bf45077aecb45f444cc42
+TSTT_LIB = $(TSTT)/build/libtstt.a
+ifeq ($(MODEL),parakeet)
+DAEMON = gigadictator-parakeet
+CHECK = .build/recognition-parakeet
+WEIGHTS = $(DATA)/parakeet-tdt-0.6b-v3.q8.tstt
+endif
+all: $(DAEMON)
+gigadictator: $(CORE) .build/speech.o $(LIB)
+gigadictator-parakeet: $(CORE) .build/parakeet.o $(TSTT_LIB)
+gigadictator gigadictator-parakeet:
 	$(CC) $(LDFLAGS) $^ $(LDLIBS) -o $@
+.build/parakeet.o: CPPFLAGS += -I$(TSTT)/src
+.build/parakeet.o: | $(TSTT_LIB)
+$(TSTT_LIB):
+	@echo "Missing tstt library. Run 'make parakeet' first." >&2; exit 1
 .build/vendor/gigaam/%.o: CFLAGS += -O3 -mavx2 -mf16c -mfma
 .build/%.o: %.c
 	@mkdir -p $(@D)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
-.build/recognition: .build/tests/recognition.o $(ASR)
+.build/recognition: .build/tests/recognition.o .build/speech.o $(LIB)
+.build/recognition-parakeet: .build/tests/recognition.o .build/parakeet.o $(TSTT_LIB)
 .build/audio: .build/tests/audio.o .build/audio.o
 .build/clipboard-test: .build/tests/test_clipboard.o $(CLIP)
-.build/recognition .build/audio .build/clipboard-test:
+.build/recognition .build/recognition-parakeet .build/audio .build/clipboard-test:
 	$(CC) $(LDFLAGS) $^ $(LDLIBS) -o $@
 model:
 	sh scripts/model.sh $(MODEL)
+parakeet:
+	sh scripts/tstt.sh $(TSTT)
+	$(MAKE) -C $(TSTT) COHERE_DEF= WHISPER_DEF= build/libtstt.a
+	$(MAKE) MODEL=parakeet model all
 clean:
-	rm -rf .build gigadictator
-.PHONY: all clean model
+	rm -rf .build gigadictator gigadictator-parakeet
+.PHONY: all clean model parakeet
 -include $(wildcard .build/*.d .build/*/*.d .build/vendor/gigaam/*.d)
 
 .build/fake: $(CORE) .build/tests/fake.o
@@ -43,25 +62,25 @@ clean:
 .build/gap .build/pace .build/offline:
 	$(CC) $(LDFLAGS) $^ $(LDLIBS) -o $@
 
-install: gigadictator
-	install -Dm755 gigadictator "$(HOME)/.local/bin/gigadictator"
+install: $(DAEMON)
+	install -Dm755 $(DAEMON) "$(HOME)/.local/bin/gigadictator"
 	install -Dm644 gigadictator.service "$(CONFIG)/systemd/user/gigadictator.service"
 uninstall:
 	rm -f "$(HOME)/.local/bin/gigadictator" "$(CONFIG)/systemd/user/gigadictator.service"
 XTEST = ISOLATED_X11=1 xvfb-run -a dbus-run-session --config-file=tests/bus.conf -- bash
 DESKTOP = .build/gap .build/owner .build/receiver .build/offline
-test: gigadictator .build/audio .build/clipboard-test
+test: $(DAEMON) .build/audio .build/clipboard-test
 	.build/audio
 	.build/clipboard-test
-	+sh tests/config.sh
+	+sh tests/config.sh $(DAEMON)
 test-x11: .build/fake $(DESKTOP)
 	$(XTEST) tests/desktop.sh .build/fake
-test-model: .build/recognition .build/offline
-	sh tests/model.sh "$(WEIGHTS)"
-test-offline: gigadictator $(DESKTOP)
-	$(XTEST) tests/desktop.sh gigadictator privacy "$(WEIGHTS)"
-bench: test-model gigadictator .build/pace .build/receiver
-	$(XTEST) tests/latency.sh "$(WEIGHTS)"
+test-model: $(CHECK) .build/offline
+	sh tests/model.sh "$(WEIGHTS)" $(CHECK)
+test-offline: $(DAEMON) $(DESKTOP)
+	$(XTEST) tests/desktop.sh $(DAEMON) privacy "$(WEIGHTS)"
+bench: test-model $(DAEMON) .build/pace .build/receiver
+	$(XTEST) tests/latency.sh "$(WEIGHTS)" $(DAEMON)
 acceptance:
 	+sh tests/acceptance.sh
 .PHONY: install uninstall test test-x11 test-model test-offline bench acceptance
@@ -70,6 +89,6 @@ red-proof: .build/clipboard-test
 	sh tests/red.sh
 .PHONY: red-proof
 
-test-service: gigadictator .build/offline .build/receiver
-	ISOLATED_X11=1 xvfb-run -a bash tests/service.sh "$(WEIGHTS)"
+test-service: $(DAEMON) .build/offline .build/receiver
+	ISOLATED_X11=1 xvfb-run -a bash tests/service.sh "$(WEIGHTS)" $(DAEMON)
 .PHONY: test-service

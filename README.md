@@ -5,7 +5,8 @@ Hold a shortcut, speak Russian or English, then release to copy the text or
 paste it into the focused application.
 
 The app is written in C and runs [GigaAM-v4 RNN-T](https://huggingface.co/ai-sage/GigaAM-v4)
-on your CPU as you speak. After a one-time model download, dictation works
+by default or [Parakeet v3](#parakeet-v3-on-cpu) on your CPU.
+After a one-time model download, dictation works
 offline. Audio stays on your machine. The application code is [MIT-licensed](LICENSE).
 
 | Hold | On release |
@@ -46,6 +47,24 @@ Press **Ctrl+C** in the launching terminal to stop GigaDictator. On later
 runs, start it with `./gigadictator` from the repository. If another program
 already owns a shortcut, stop it or [choose different keys](#settings).
 
+### Parakeet v3 on CPU
+
+`make -j parakeet` downloads and verifies the pinned tstt source and the
+INT8 weights. It builds the C library and `./gigadictator-parakeet`.
+Run that executable for foreground use. Both builds share the config and
+hotkeys. Leave `model_path` unset to use each build's default weights.
+
+To switch an existing user service after building Parakeet, run
+
+```sh
+make MODEL=parakeet install
+systemctl --user restart gigadictator.service
+```
+
+The startup log should show `Parakeet v3 INT8 CPU ready`. For later offline
+builds use `make MODEL=parakeet`. To switch back with GigaAM weights already
+cached, run `make install` and restart the same service.
+
 ### Optional startup at login
 
 Stop the foreground instance first. From the repository root, install
@@ -79,7 +98,7 @@ Restart the foreground process after editing, or run
 | `notify` | `true` | `true` or `false` for desktop notifications |
 | `max_duration` | `300` | 10–300 seconds |
 | `threads` | `6` | 1–64 CPU threads including the caller |
-| `model_path` | FP16 in the data directory | Absolute path to a supported .gigaam file |
+| `model_path` | GigaAM FP16 or Parakeet v3 INT8 | Absolute path to verified weights for the installed build |
 
 Use `xev` to find the keysym on your keyboard. Combine it with `shift+`,
 `ctrl+`, `alt+` or `super+`. The key name is case sensitive.
@@ -100,21 +119,22 @@ a text selection in an editor. F1 always copies to both selections.
 ### Models
 
 The default data directory is `~/.local/share/gigadictator`, or
-`$XDG_DATA_HOME/gigadictator`. Both variants use the same streaming engine,
+`$XDG_DATA_HOME/gigadictator`. Both GigaAM variants use the same streaming engine,
 640 ms of context and the formatted output head.
 
 | Command | File | Size |
 |---|---|---|
 | `make model` | `gigaam-v4-rnnt.gigaam` | 489 MB |
 | `make model MODEL=int8` | `gigaam-v4-rnnt-int8.gigaam` | 287 MB |
+| `make model MODEL=parakeet` | `parakeet-tdt-0.6b-v3.q8.tstt` | 646 MB |
 
-Downloading INT8 leaves the default unchanged. Set `model_path` to the full
+Downloading GigaAM INT8 leaves the default unchanged. Set `model_path` to the full
 path of the INT8 file to select it. For offline setup, transfer the verified
 file to the target machine. Both the downloader and the daemon check SHA-256.
 Missing or damaged files cause a startup error. Repeat the appropriate
 download command to repair them.
 
-FP16 was faster on the development i5-12600K. INT8 saves disk and working
+GigaAM FP16 was faster on the development i5-12600K. GigaAM INT8 saves disk and working
 memory. Accuracy can differ even on short phrases. For example, an earlier
 synthetic Russian sample at 145 words/minute caused an INT8 word substitution.
 Try both on representative speech and benchmark on your CPU.
@@ -125,7 +145,10 @@ ALSA delivers 16 kHz mono PCM. The worker checks for at least 150 ms of
 audio and 60 ms of sustained signal relative to background. This filter can
 reject quiet voices or admit steady noise. The recognizer measures signal
 power in 20 ms frames and adjusts the pause threshold for low background
-noise. Two seconds of quiet frames end a segment. Its text is held until release. A long
+noise. A pause ends a segment after two seconds with GigaAM or half a
+second with Parakeet. Parakeet decodes each segment at a pause or on
+release, so long uninterrupted speech can take longer to finish.
+Both builds hold the text until release. A long
 utterance is delivered once. Recording stops at the configured limit. Release
 the key to finish. Up to eight jobs can be outstanding including capture.
 An additional press is refused before the microphone opens.
@@ -181,7 +204,7 @@ systemctl --user daemon-reload
 ```
 
 The config and weights are retained. To reclaim space, remove the downloaded
-`.gigaam` files from the data directory.
+`.gigaam` and `.tstt` files from the data directory.
 
 ## Credits and license
 
@@ -190,3 +213,9 @@ Application code is available under [MIT](LICENSE). The vendored
 [GigaAM-v4-c](https://huggingface.co/eschmidbauer/GigaAM-v4-c) runtime and
 separately downloaded weights have their own [notices](vendor/gigaam/NOTICE)
 and [model license](vendor/gigaam/LICENSE.model).
+
+The Parakeet build uses SPE Labs' [tstt](https://github.com/spelabs-ai/tstt)
+under the [MIT license](https://github.com/spelabs-ai/tstt/blob/25a4f6602c93e3d04a7bf45077aecb45f444cc42/LICENSE).
+The [INT8 conversion by jiangzhuo9357](https://huggingface.co/jiangzhuo9357/parakeet-tdt-0.6b-v3-tstt-q8)
+of [NVIDIA Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3)
+is distributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

@@ -30,6 +30,8 @@ each rule and scenario a stable ID. One scenario can protect several rules.
 | S19 | PASTE-01 PASTE-02 TEXT-01 | GNOME Terminal owns PRIMARY with ORIGINAL selected | Dictate with Shift+F1 in the same auto mode as S16 | The program in the terminal reads only the dictated text with one trailing space. Both previous selections are readable afterwards | test-x11 |
 | S20 | PASTE-01 QUEUE-01 TEXT-01 | GNOME Terminal has no selection | Dictate again as soon as the first phrase arrives | Both phrases arrive once in order within one second of the second release. Both deliveries are confirmed and SIGUSR1 finds no pending result | test-x11 |
 | S21 | CFG-03 INSTALL-01 | A user has a private GigaDictator config | Install twice, then uninstall | The gigadictator.service unit launches the installed gigadictator binary. Uninstall removes both files and preserves the config | test |
+| S27 | ASR-05 ASR-01 PRIV-01 INSTALL-01 | Parakeet v3 INT8 and GigaAM are cached | Install the Parakeet build and dictate offline without a model override | Only the verified Parakeet model loads, once. Russian and English fixtures match S06. Shift+F1 delivers “Сегодня хорошая погода.” and a space to the focused reader. The config and previous selections survive | test test-model test-offline |
+| S28 | ASR-05 REC-02 TEXT-01 | The Parakeet microphone fixture repeats a Russian sentence three times with a short pause after each | Release Shift+F1 after six seconds | All three sentences arrive in order with one space after each, including the last | test-model bench |
 
 ## Working agreement
 
@@ -59,7 +61,10 @@ make model
 make acceptance
 ```
 
-Only the explicit model download needs Internet access. The build and tests use
+For Parakeet run `make -j parakeet` once, then `make MODEL=parakeet acceptance`.
+The Parakeet run includes S27 and S28 (ASR-05) alongside all common
+scenarios. Other builds run the common scenarios only. Only explicit setup
+downloads need Internet access. The build and tests use
 C, shell and system tools. The desktop tests start a private Xvfb display and
 D-Bus session. Keep the Xvfb wrapper in place to avoid sending keys to a live
 desktop. No microphone or systemd activation is needed.
@@ -78,6 +83,27 @@ For S14, run `make test-model test-offline` with each model. The two inputs
 use the same Russian fixture twice with 48,000 intervening samples, either
 all zero or deterministic noise from −32 to +32. Check the complete text in
 both the recognition API and CLIPBOARD. Keep S04's quiet speech check.
+
+S27 checks the first offline launch without a model override and later
+launches with an explicit path. The pinned model's SHA-256 is
+`256c88e09d236303e0c757c0bd62872e0d9d977bac828cae49b0ae3ff9ea9a99`.
+For S28 check the entire six-second transcript in both `test-model` and
+the focused reader in `bench`. To challenge this check, change the pause
+threshold in a disposable copy of `parakeet.c` from half a second to two
+seconds. This merges all three sentences into one decoding window.
+The test must reject the changed words, then pass on the intact build.
+
+On 2026-12-30, Linux x86-64, i5-12600K, six threads, `0949ac8` plus
+the Parakeet changes, the original recognizer rejected the verified
+Parakeet file with `Unexpected model checksum`. The disposable S28 build
+returned “поглода” three times. The restored build passed `make MODEL=parakeet
+test-model`, all six targets in `make MODEL=parakeet acceptance` and the
+isolated `make MODEL=parakeet test-service`. With three padded sentences
+the median was 6.20 ms and p95 was 17.09 ms over 20 deliveries. For a
+separate immediate-release diagnostic, feed the first 70 periods of
+`ru.pcm` through the benchmark FIFO. The focused reader received the
+exact short sentence in five trials with a 43.2 ms median. These runs
+used synthetic audio and Xvfb. Live microphone accuracy remains untested.
 
 S19 and S20 use Ubuntu's `/usr/libexec/gnome-terminal-server` and
 `gnome-terminal.real` on a private D-Bus session with service activation

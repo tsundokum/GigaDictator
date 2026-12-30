@@ -24,6 +24,11 @@ void speech_close(struct speech *s) {
 }
 
 struct speech *speech_open(const char *path, int threads) {
+    g_autofree char *default_path = NULL;
+    if (!path) {
+        default_path = g_build_filename(g_get_user_data_dir(), "gigadictator", "gigaam-v4-rnnt.gigaam", NULL);
+        path = default_path;
+    }
     if (!__builtin_cpu_supports("avx2") || !__builtin_cpu_supports("fma") ||
         !__builtin_cpu_supports("f16c")) {
         g_printerr("GigaAM needs AVX2, FMA and F16C\n");
@@ -89,13 +94,7 @@ static bool end_segment(struct speech *s) {
 // Use complete 20 ms frames so packet boundaries and isolated peaks do not
 // decide whether the decoder should keep its context.
 static bool feed_frame(struct speech *s, size_t n) {
-    int64_t sum = 0, squares = 0;
-    for (size_t i = 0; i < n; i++) {
-        int sample = s->frame[i];
-        sum += sample;
-        squares += sample * sample;
-    }
-    unsigned power = (squares - sum * sum / (int64_t)n) / (int64_t)n;
+    unsigned power = frame_power(s->frame,n);
     // Limit adaptation so quiet voiced speech (S04) can still break a pause.
     unsigned threshold = CLAMP(2*s->floor_power, 24u*24, 32u*32);
     if (power <= threshold) {

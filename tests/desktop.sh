@@ -32,7 +32,14 @@ wait_for() {
     echo "Timed out: $*" >&2; return 1
 }
 start() {
-    if [[ -n $weights ]]; then printf "\nmodel_path = %s\n" "$weights" >> "$cfg"; fi
+    if [[ -n $weights ]]; then
+        if [[ ${MODEL:-} == parakeet && -z ${daemon:-} ]]; then
+            # S27. First launch uses the default data directory, then an override.
+            export XDG_DATA_HOME="$(dirname "$(dirname "$weights")")"
+        else
+            printf "\nmodel_path = %s\n" "$weights" >> "$cfg"
+        fi
+    fi
     if [[ $mode == privacy ]]; then
         strace -D -f -e trace=open,openat,creat,socket -o "$dir/trace" .build/offline "$bin" > "$dir/log" 2>&1 &
     else
@@ -45,6 +52,12 @@ stop() {
     kill "$daemon"; wait "$daemon"
     if [[ $mode == privacy ]]; then
         grep -qF "$weights" "$dir/trace"
+        if [[ ${MODEL:-} == parakeet ]]; then
+            count 'Parakeet v3 INT8 CPU ready (6 threads, 256c88e0)' 1
+            if grep -Eq '\.gigaam|/dev/(nvidia|dri/)|lib(cuda|python|onnxruntime)' "$dir/trace"; then
+                echo 'S27: unexpected runtime or weights' >&2; exit 1
+            fi
+        fi
         if grep -E "O_WRONLY|O_RDWR|O_CREAT|creat\(" "$dir/trace" | grep -v /dev/null; then
             echo "Unexpected writable descriptor" >&2; exit 1
         fi

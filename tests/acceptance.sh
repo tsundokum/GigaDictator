@@ -3,7 +3,9 @@ set -eu
 export RUNS=20
 mkdir -p .build
 report=.build/acceptance.txt
-spec=$(awk -F' *[|] *' '/^\| S[0-9]+ / {print $2, $3, $7}' TESTING.md)
+spec=$(awk -F' *[|] *' -v model="${MODEL:-fp16}" '
+    /^\| S[0-9]+ / && (model == "parakeet" || $3 !~ /ASR-05/) {print $2, $3, $7}
+' TESTING.md)
 targets='test test-x11 test-model test-offline red-proof bench'
 [ -n "$spec" ] || { echo "Missing acceptance scenarios"; exit 1; }
 {
