@@ -2,8 +2,6 @@
 /.build/
 /.deps/
 /gigadictator
-/gigadictator-whisper
-ggml-*.bin
 *.gigaam
 .env
 /local.mk

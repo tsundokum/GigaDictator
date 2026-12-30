@@ -32,7 +32,7 @@ done < gigadictator.service
 systemd-run --user --quiet --unit="$unit" "${props[@]}" \
     --setenv="XDG_CONFIG_HOME=$dir" --setenv="ALSA_CONFIG_PATH=$dir/alsa" \
     --setenv="XDG_SESSION_TYPE=x11" --setenv="DISPLAY=$DISPLAY" \
-    --setenv="XAUTHORITY=$XAUTHORITY" -- "$PWD/.build/offline" "$PWD/$2"
+    --setenv="XAUTHORITY=$XAUTHORITY" -- "$PWD/.build/offline" "$PWD/gigadictator"
 
 wait_log() {
     local invocation

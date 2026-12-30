@@ -32,6 +32,7 @@ static bool config(void) {
     g_autoptr(GError) error = NULL;
     cfg.keys[COPY].name = g_strdup("F1");
     cfg.keys[PASTE].name = g_strdup("shift+F1");
+    cfg.path = g_build_filename(g_get_user_data_dir(), "gigadictator", "gigaam-v4-rnnt.gigaam", NULL);
     if (!g_file_get_contents(path, &body, NULL, &error)) {
         if (g_error_matches(error, G_FILE_ERROR, G_FILE_ERROR_NOENT)) return true;
         g_printerr("Cannot read %s\n", path);

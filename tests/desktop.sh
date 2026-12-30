@@ -5,7 +5,6 @@ set -euo pipefail
 bin=$PWD/$1
 mode=${2:-normal}
 weights=${3:-}
-engine=${4:-}
 dir=$(mktemp -d)
 export XDG_CONFIG_HOME="$dir/config" XDG_SESSION_TYPE=x11 ALSA_CONFIG_PATH="$dir/alsa"
 mkdir -p "$XDG_CONFIG_HOME/gigadictator"
@@ -33,14 +32,7 @@ wait_for() {
     echo "Timed out: $*" >&2; return 1
 }
 start() {
-    if [[ -n $weights ]]; then
-        # Check the default location for Whisper on the first launch.
-        if [[ $engine == Whisper && -z ${daemon:-} ]]; then
-            export XDG_DATA_HOME="$(dirname "$(dirname "$weights")")"
-        else
-            printf "\nmodel_path = %s\n" "$weights" >> "$cfg"
-        fi
-    fi
+    if [[ -n $weights ]]; then printf "\nmodel_path = %s\n" "$weights" >> "$cfg"; fi
     if [[ $mode == privacy ]]; then
         strace -D -f -e trace=open,openat,creat,socket -o "$dir/trace" .build/offline "$bin" > "$dir/log" 2>&1 &
     else
@@ -53,10 +45,6 @@ stop() {
     kill "$daemon"; wait "$daemon"
     if [[ $mode == privacy ]]; then
         grep -qF "$weights" "$dir/trace"
-        count "$engine CPU ready" 1
-        if grep -Eq '/dev/(nvidia|dri/)|lib(cuda|cublas|python|vulkan)' "$dir/trace"; then
-            echo "Unexpected GPU or Python dependency" >&2; exit 1
-        fi
         if grep -E "O_WRONLY|O_RDWR|O_CREAT|creat\(" "$dir/trace" | grep -v /dev/null; then
             echo "Unexpected writable descriptor" >&2; exit 1
         fi

@@ -6,6 +6,4 @@ max_duration = 300
 threads = 6
 # auto handles GTK entries and GNOME Terminal. Use both for other PRIMARY terminals.
 paste_selection = auto
-# Leave unset to use each executable's default model.
 # model_path = /absolute/path/to/gigaam-v4-rnnt-int8.gigaam
-# model_path = /absolute/path/to/ggml-small-q5_1.bin

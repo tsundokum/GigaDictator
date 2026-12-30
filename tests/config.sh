@@ -13,7 +13,6 @@ make -s HOME="$HOME" XDG_CONFIG_HOME="$XDG_CONFIG_HOME" install
 make -s HOME="$HOME" XDG_CONFIG_HOME="$XDG_CONFIG_HOME" install
 cmp "$file" "$root/want"
 test -x "$binary"
-cmp "$1" "$binary"
 grep -Fxq 'ExecStart=%h/.local/bin/gigadictator' "$unit"
 grep -Fxq 'Environment=GIGADICTATOR_SERVICE=1' "$unit"
 make -s HOME="$HOME" XDG_CONFIG_HOME="$XDG_CONFIG_HOME" uninstall

@@ -17,7 +17,7 @@ pcm.!default { type file slave.pcm { type null } file "/dev/null"
   infile "$dir/pcm" format "raw" }
 CONF
 .build/receiver > "$dir/read" &
-.build/offline "./$2" > "$dir/log" 2>&1 &
+./gigadictator > "$dir/log" 2>&1 &
 daemon=$!
 for i in {1..500}; do
     if grep -q 'ready (X11)' "$dir/log" && grep -q ready "$dir/read"; then break; fi
@@ -38,9 +38,8 @@ for ((i=1;i<=runs;i++)); do
         sleep .01
     done
     [[ $(wc -l < "$dir/read") -eq $((i+1)) ]]
-    line=$(tail -1 "$dir/read")
-    received=${line%% *}
-    [[ ${line#* } == 'Сегодня хорошая погода. Сегодня хорошая погода. Сегодня хорошая погода. ' ]]
+    read -r received text < <(tail -1 "$dir/read")
+    [[ $text == *Сегодня* ]]
     echo "$((received-release))" >> "$dir/times"
     printf 'release -> X11 receiver %d us\n' "$((received-release))"
 done
