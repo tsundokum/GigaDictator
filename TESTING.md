@@ -32,6 +32,7 @@ each rule and scenario a stable ID. One scenario can protect several rules.
 | S21 | CFG-03 INSTALL-01 | A user has a private GigaDictator config | Install twice, then uninstall | The gigadictator.service unit launches the installed gigadictator binary. Uninstall removes both files and preserves the config | test |
 | S27 | ASR-05 ASR-01 PRIV-01 INSTALL-01 | Parakeet v3 INT8 and GigaAM are cached | Install the Parakeet build and dictate offline without a model override | Only the verified Parakeet model loads, once. Russian and English fixtures match S06. Shift+F1 delivers “Сегодня хорошая погода.” and a space to the focused reader. The config and previous selections survive | test test-model test-offline |
 | S28 | ASR-05 REC-02 TEXT-01 | The Parakeet microphone fixture repeats a Russian sentence three times with a short pause after each | Release Shift+F1 after six seconds | All three sentences arrive in order with one space after each, including the last | test-model bench |
+| S29 | PASTE-01 PASTE-02 TEXT-01 | A focused terminal reads PRIMARY on a second X11 connection in the same local process, as Alacritty does | Dictate with Shift+F1 | The terminal receives the phrase once with its trailing space. Delivery is confirmed within two seconds, both selections return and SIGUSR1 finds no pending result. A different process reading alone still fails confirmation in S13 | test-x11 test-offline |
 
 ## Working agreement
 
@@ -113,6 +114,26 @@ word and verifies that PRIMARY contains `ORIGINAL`. If the window theme
 changes the text position, check that precondition before diagnosing a
 paste failure. S20 checks two quick pastes without a selection. Keep S13
 and S16 in the same run to check unrelated readers and GTK replacement.
+
+S29 uses `.build/receiver --separate` on Xvfb with XRes 1.2. The focused
+window gets Shift+Insert, then a hidden window on a second connection
+requests PRIMARY. Check the received bytes before checking the daemon log.
+In a disposable build, restrict `convert` to `recipient_window` again.
+S29 must fail with `text received but paste unconfirmed`. In a second
+build, accept any positive requestor PID. S13 then restores too early and
+the delayed reader gets `separate` instead of the dictated phrase.
+
+On 2026-12-30, Linux x86-64, i5-12600K, six threads, `0949ac8` with the
+local Parakeet and S29 changes, both faults produced these failures.
+The intact build passed all six targets in `make acceptance`, a separate
+`make test-x11 test-service` and `make test-model test-offline` for both
+`MODEL=int8` and `MODEL=parakeet`.
+With GigaAM-v4 FP16 (SHA-256
+`a5376cd78124f01cb578939db07444cc4d912219dbce3e4b73e466678816e18c`),
+Alacritty 0.17.0 running raw `cat` on Xvfb received two exact pastes of
+the ALSA `ru.pcm` fixture before and after the fix. Only the fixed build
+confirmed both. Repeating with `ORIGINAL` selected also restored both
+selections. The live SSH session and microphone were outside this test.
 
 For an additional S17 check, run `make test-service` from a session with
 a running systemd user manager, session bus and access to the user journal.

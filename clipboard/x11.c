@@ -10,6 +10,7 @@
 #include <X11/keysym.h>
 #include <poll.h>
 #include <string.h>
+#include <sys/types.h>
 
 struct format {
     Atom target, type;
@@ -40,6 +41,7 @@ static unsigned active_requests;
 static const struct paste_options *paste;
 static Window recipient;
 static XResClient client;
+static pid_t recipient_pid;
 static bool keep_primary, busy, gnome_terminal;
 static bool recipient_read[SELECTION_COUNT];
 static unsigned text_reads[SELECTION_COUNT];
@@ -52,6 +54,23 @@ static bool recipient_window(Window id) {
     if (recipient == None || recipient == PointerRoot || id == None) return false;
     return id == recipient || (client.resource_base &&
            (id & ~client.resource_mask) == client.resource_base);
+}
+
+static pid_t window_pid(Window id) {
+    XResClientIdSpec spec = {id, XRES_CLIENT_ID_PID_MASK};
+    XResClientIdValue *ids = NULL;
+    long count = 0;
+    if (XResQueryClientIds(display,1,&spec,&count,&ids) != Success) return -1;
+    pid_t pid = count == 1 ? XResGetClientPid(ids) : -1;
+    if (ids) XResClientIdsDestroy(count,ids);
+    return pid;
+}
+
+// Alacritty reads PRIMARY through a separate X connection. Use the server's
+// local PID for delivery only. The PRIMARY ownership policy stays per connection.
+static bool recipient_requestor(Window id) {
+    return recipient_window(id) ||
+           (id != None && recipient_pid > 0 && window_pid(id) == recipient_pid);
 }
 
 static void identify_recipient(void) {
@@ -74,6 +93,10 @@ static void identify_recipient(void) {
         }
     }
     XFree(clients);
+    int major, minor;
+    if (XResQueryVersion(display,&major,&minor) &&
+        (major > 1 || (major == 1 && minor >= 2)))
+        recipient_pid = window_pid(recipient);
 }
 
 static void dispatch(int timeout) {
@@ -340,7 +363,7 @@ static Boolean convert(Widget w, Atom *sel, Atom *target, Atom *type, XtPointer 
             *target != timestamp && *target != multiple) {
             text_reads[i]++;
             XSelectionRequestEvent *request = XtGetSelectionRequest(w,*sel,NULL);
-            if (clipboard_observing() && request && recipient_window(request->requestor)) {
+            if (clipboard_observing() && request && recipient_requestor(request->requestor)) {
                 recipient_read[i] = true;
                 // Stay below even the minimum X11 request size (16 KiB)
                 // including overhead. INCR and MULTIPLE still require done().

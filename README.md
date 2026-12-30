@@ -158,9 +158,11 @@ snapshot of the selections it will change, including restorable rich formats.
 It waits up to two seconds for the focused X11 client to read the text,
 allows another 250 ms for additional formats and restores only selections
 still owned by GigaDictator. A newer user copy wins. XRes identifies
-requests from other windows on the focused X connection. Without the XRes
-server extension only the exact focused window confirms a transfer.
-Background reads from other clients cannot confirm delivery. For short
+requests from other windows on the focused X connection. With XRes 1.2
+or later, a separate connection can also confirm delivery when the server
+reports the same local process ID for both windows. Alacritty reads PRIMARY
+this way. Without XRes only the exact focused window confirms a transfer.
+Background reads from other processes cannot confirm delivery. For short
 GNOME Terminal requests (up to 15 KiB), the X server's confirmation that
 it wrote the text to the requesting window is enough. The terminal may
 destroy that window without deleting the property first. Larger transfers

@@ -1,4 +1,4 @@
-# S13-S20. Sourced only by desktop.sh inside Xvfb.
+# S13-S20 and S29. Sourced only by desktop.sh inside Xvfb.
 unset TEST_GATE
 printf 'notify=false\nmax_duration=10\n' > "$cfg"
 fixture tests/fixtures/ru.pcm 10
@@ -49,6 +49,29 @@ fi
 stop
 
 fixture tests/fixtures/ru.pcm 10
+# S29. Verify receipt independently of the daemon's confirmation.
+.build/receiver --separate > "$dir/split-read" &
+receiver=$!
+wait_for grep -q ready "$dir/split-read"
+put clipboard previous
+put primary separate
+start
+record shift+F1
+wait_for grep -q '^[0-9]' "$dir/split-read"
+test "$(sed -n '2s/^[0-9]* //p' "$dir/split-read")" = "$text"
+timeout 2 bash -c 'until grep -q "paste complete" "$1"; do sleep .01; done' sh "$dir/log" ||
+    { echo 'S29: text received but paste unconfirmed' >&2; exit 1; }
+count 'paste complete' 1
+count 'Paste unconfirmed' 0
+kill -USR1 "$daemon"
+wait_for count 'No pending result' 1
+test "$(wc -l < "$dir/split-read")" = 2
+equals clipboard previous
+equals primary separate
+stop
+kill "$receiver"
+wait "$receiver" 2>/dev/null || :
+
 if [[ $1 == *fake* ]]; then
     # S16. Check the entire entry, not just the selection bytes.
     start
